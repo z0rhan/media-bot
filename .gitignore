@@ -1,0 +1,5 @@
+# Top secret file
+.env
+
+# Python venv
+.venv
