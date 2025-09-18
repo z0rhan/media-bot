@@ -12,7 +12,8 @@ bot = telebot.TeleBot(BOT_TOKEN)
 URL_PATTERNS = {
     "youtube": r"(https?://)?(www\.)?(youtube\.com|youtu\.be)/",
     "tiktok": r"(https?://)?(www\.)?tiktok\.com/",
-    "instagram": r"(https?://)?(www\.)?instagram\.com/(reel|p|tv)/"
+    "instagram": r"(https?://)?(www\.)?instagram\.com/(reel|p|tv)/",
+    "facebook": r"(https?://)?(www\.)?(facebook\.com/(reel/|share/)|fb\.watch/)"
 }
 
 # List of common User-Agent strings to rotate
@@ -40,7 +41,7 @@ def download_video(url, filename='video.mp4', max_size_mb=49):
     user_agent = random.choice(USER_AGENTS)
 
     ydl_opts = {
-        'format': 'mp4',
+        'format': 'worst',
         'outtmpl': filename,
         'quiet': True,
         'merge_output_format': 'mp4',
@@ -79,9 +80,7 @@ def handle_links(message):
     for url in urls:
         platform = get_platform(url)
         if platform:
-            bot.reply_to(message, f"Detected a {
-                         platform} link! Downloading video...")
-
+            file_path = None
             try:
                 delay(3, 7)
                 file_path = download_video(url)
@@ -90,19 +89,19 @@ def handle_links(message):
                 # Check file size before sending
                 file_size_mb = os.path.getsize(file_path) / (1024 * 1024)
                 if file_size_mb > 49:
-                    bot.reply_to(message, f"⚠️ File is too large to send ({
-                                 file_size_mb:.2f} MB). Skipping.")
-                    os.remove(file_path)
+                    bot.reply_to(message, f"⚠️ File is too large to send ({file_size_mb:.2f} MB). Skipping.")
                     return
 
                 with open(file_path, 'rb') as video:
                     bot.send_video(message.chat.id, video)
-                os.remove(file_path)
 
             except Exception as e:
-                bot.reply_to(message, f"❌ Failed to download video:\n{str(e)}")
-            return
+                bot.reply_to(message, f"❌ Failed to download video: {e}")
 
+            finally:
+                if file_path and os.path.exists(file_path):
+                    os.remove(file_path)
+            return
 
 # Start bot
 try:
